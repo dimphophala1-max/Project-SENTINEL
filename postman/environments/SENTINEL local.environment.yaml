@@ -1,0 +1,12 @@
+name: SENTINEL local
+values:
+  - key: baseUrl
+    value: ''
+  - key: testEmail
+    value: ''
+  - key: testPassword
+    value: ''
+  - key: authToken
+    value: ''
+  - key: basketId
+    value: ''

@@ -1,0 +1,47 @@
+$kind: http-request
+url: "{{baseUrl}}/api/Users/"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"email\": \"\",\r
+
+    \  \"password\": \"SentinelTest123!\",\r
+
+    \  \"passwordRepeat\": \"SentinelTest123!\",\r
+
+    \  \"securityQuestion\": {\r
+
+    \    \"id\": 1\r
+
+    \  },\r
+
+    \  \"securityAnswer\": \"Blue\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Empty email registration returns 400", function () {
+          pm.response.to.have.status(400);
+      });
+
+      pm.test("Empty email is rejected", function () {
+          pm.expect(pm.response.text())
+              .to.include("Invalid email/password cannot be empty");
+      });
+
+      pm.test("Response is not treated as successful registration", function () {
+          pm.expect(pm.response.text()).to.not.include('"status": "success"');
+      });
+
+      pm.test("Response time is below 500ms", function () {
+          pm.expect(pm.response.responseTime).to.be.below(500);
+      });
+
+      pm.test("Response contains an error message", function () {
+          pm.expect(pm.response.text()).to.include("Invalid email");
+      });
+    language: text/javascript
+order: 7000

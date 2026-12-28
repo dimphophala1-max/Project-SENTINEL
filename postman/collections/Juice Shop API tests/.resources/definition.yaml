@@ -1,0 +1,20 @@
+$kind: collection
+scripts:
+  - type: http:beforeRequest
+    code: |-
+      // Confirm that the environment has a base URL
+      const baseUrl = pm.environment.get("baseUrl");
+
+      if (!baseUrl) {
+          throw new Error("baseUrl is missing from the active environment");
+      }
+
+      // Add a timestamp for request tracking
+      pm.variables.set("requestTimestamp", new Date().toISOString());
+
+      // Set the expected response format
+      pm.request.headers.upsert({
+          key: "Accept",
+          value: "application/json"
+      });
+    language: text/javascript
