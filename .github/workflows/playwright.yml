@@ -52,6 +52,23 @@ jobs:
           docker logs juice-shop
           exit 1
 
+      - name: Run Newman API Tests
+        continue-on-error: true
+        run: |
+          npx newman run postman/Project-SENTINEL-API.postman_collection.json \
+            --folder "Authentication" \
+            --env-var "baseUrl=http://localhost:3000" \
+            --reporters cli,json \
+            --reporter-json-export newman-report.json
+
+      - name: Upload Newman Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newman-api-report
+          path: newman-report.json
+          retention-days: 30
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps
 

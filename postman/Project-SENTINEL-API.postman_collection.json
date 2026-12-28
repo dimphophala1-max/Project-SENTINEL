@@ -1,0 +1,740 @@
+{
+  "info": {
+    "name": "Project SENTINEL - Juice Shop API Tests",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "User Registration",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/Users/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\" : \"sentinel.{{$timestamp}}@example.com\",\r\n  \"password\": \"SentinelTest123!\",\r\n  \"passwordRepeat\": \"SentinelTest123!\",\r\n  \"securityQuestion\": {\r\n    \"id\": 1\r\n  },\r\n  \"securityAnswer\": \"Blue\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "pm.test(\"User registration returns 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Registration response contains a user ID\", function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.data).to.have.property(\"id\");",
+                  "});",
+                  "",
+                  "pm.test(\"Registered user email is correct\", function () {",
+                  "    const requestBody = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                  "",
+                  "    pm.expect(pm.response.json().data.email).to.eql(requestBody.email);",
+                  "",
+                  "    // Save the new account details for the login request",
+                  "    pm.environment.set(\"testEmail\", requestBody.email);",
+                  "    pm.environment.set(\"testPassword\", requestBody.password);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\"))",
+                  "        .to.include(\"application/json\");",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "User login - Invalid Credentials",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/rest/user/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\": \"invalid-user@example.com\",\r\n    \"password\": \"WrongPassword123!\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Invalid login returns 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Error message is returned\", function () {",
+                  "    pm.expect(pm.response.text()).to.include(\"Invalid email or password\");",
+                  "});",
+                  "",
+                  "pm.test(\"Response time is below 500ms\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(500);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "User login",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/rest/user/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"{{testEmail}}\",\r\n  \"password\": \"{{testPassword}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const response = pm.response.json();",
+                  "",
+                  "pm.test(\"Login successful\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Authentication token is returned\", function () {",
+                  "    pm.expect(response.authentication.token).to.be.a(\"string\");",
+                  "});",
+                  "",
+                  "pm.environment.set(\"authToken\", response.authentication.token);",
+                  "pm.environment.set(\"basketId\", response.authentication.bid);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get User Basket",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/rest/basket/{{basketId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{authToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const response = pm.response.json();",
+                  "",
+                  "pm.test(\"Basket request returns 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response status is success\", function () {",
+                  "    pm.expect(response.status).to.eql(\"success\");",
+                  "});",
+                  "",
+                  "pm.test(\"Basket ID matches authenticated user\", function () {",
+                  "    pm.expect(response.data.id).to.eql(",
+                  "        Number(pm.environment.get(\"basketId\"))",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Basket contains a Products array\", function () {",
+                  "    pm.expect(response.data.Products).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Response time is within acceptable limits\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(500);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type is application/json\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\"))",
+                  "        .to.include(\"application/json\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Basket - No Authentication",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/rest/basket/{{basketId}}"
+          },
+          "event": []
+        },
+        {
+          "name": "User Registration - Duplicate Email",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/Users/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"sentinel.postman.test@example.com\",\r\n  \"password\": \"SentinelTest123!\",\r\n  \"passwordRepeat\": \"SentinelTest123!\",\r\n  \"securityQuestion\": {\r\n    \"id\": 1\r\n  },\r\n  \"securityAnswer\": \"Blue\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Duplicate registration returns 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Duplicate email is rejected\", function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.errors[0].field).to.eql(\"email\");",
+                  "    pm.expect(response.errors[0].message).to.eql(\"email must be unique\");",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\"))",
+                  "        .to.include(\"application/json\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "User Registration - Missing Email",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/Users/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \r\n  \"password\": \"SentinelTest123!\",\r\n  \"passwordRepeat\": \"SentinelTest123!\",\r\n  \"securityQuestion\": {\r\n    \"id\": 1\r\n  },\r\n  \"securityAnswer\": \"Blue\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Missing email registration is rejected\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 422]);",
+                  "});",
+                  "",
+                  "pm.test(\"Validation error is returned\", function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.message).to.eql(\"Validation error\");",
+                  "});",
+                  "",
+                  "pm.test(\"Email field is identified\", function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.errors.some(error => error.field === \"email\")).to.eql(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\"))",
+                  "        .to.include(\"application/json\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "User Registration - Empty Email",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/Users/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"\",\r\n  \"password\": \"SentinelTest123!\",\r\n  \"passwordRepeat\": \"SentinelTest123!\",\r\n  \"securityQuestion\": {\r\n    \"id\": 1\r\n  },\r\n  \"securityAnswer\": \"Blue\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Empty email registration returns 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Empty email is rejected\", function () {",
+                  "    pm.expect(pm.response.text())",
+                  "        .to.include(\"Invalid email/password cannot be empty\");",
+                  "});",
+                  "",
+                  "pm.test(\"Response is not treated as successful registration\", function () {",
+                  "    pm.expect(pm.response.text()).to.not.include('\"status\": \"success\"');",
+                  "});",
+                  "",
+                  "pm.test(\"Response time is below 500ms\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(500);",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains an error message\", function () {",
+                  "    pm.expect(pm.response.text()).to.include(\"Invalid email\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "User Registration - Missing Password",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/Users/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"sentinel.missingpassword.{{$timestamp}}@example.com\",\r\n  \"securityQuestion\": {\r\n    \"id\": 1\r\n  },\r\n  \"securityAnswer\": \"Blue\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Missing password registration is rejected\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 422]);",
+                  "});",
+                  "",
+                  "pm.test(\"Validation error is returned\", function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.message).to.eql(\"Validation error\");",
+                  "});",
+                  "",
+                  "pm.test(\"Password field is identified\", function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.errors).to.be.an(\"array\");",
+                  "",
+                  "    pm.expect(",
+                  "        response.errors.some(error => error.field === \"password\")",
+                  "    ).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "User Registration - Missing Password Repeat",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/Users/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"sentinel.missingrepeat.{{$timestamp}}@example.com\",\r\n  \"password\": \"SentinelTest123!\",\r\n  \"securityQuestion\": {\r\n    \"id\": 1\r\n  },\r\n  \"securityAnswer\": \"Blue\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Missing password repeat registration is rejected\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 422]);",
+                  "});",
+                  "",
+                  "pm.test(\"Validation error is returned\", function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.message).to.eql(\"Validation error\");",
+                  "});",
+                  "",
+                  "pm.test(\"Password repeat field is identified\", function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.errors).to.be.an(\"array\");",
+                  "",
+                  "    pm.expect(",
+                  "        response.errors.some(error => error.field === \"passwordRepeat\")",
+                  "    ).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "Get products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/rest/products/search?q="
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const response = pm.response.json();",
+                  "",
+                  "pm.test(\"Products request returns 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response status is success\", function () {",
+                  "    pm.expect(response.status).to.eql(\"success\");",
+                  "});",
+                  "",
+                  "pm.test(\"Products data is an array\", function () {",
+                  "    pm.expect(response.data).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Products array is not empty\", function () {",
+                  "    pm.expect(response.data.length).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test(\"Each product has an ID and name\", function () {",
+                  "    response.data.forEach(function (product) {",
+                  "        pm.expect(product.id).to.be.a(\"number\");",
+                  "        pm.expect(product.name).to.be.a(\"string\");",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Product prices are numeric\", function () {",
+                  "    response.data.forEach(function (product) {",
+                  "        pm.expect(product.price).to.be.a(\"number\");",
+                  "        pm.expect(product.deluxePrice).to.be.a(\"number\");",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\"))",
+                  "        .to.include(\"application/json\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search Products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/rest/products/search?q=apple"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const response = pm.response.json();",
+                  "",
+                  "pm.test(\"Search request returns 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response status is success\", function () {",
+                  "    pm.expect(response.status).to.eql(\"success\");",
+                  "});",
+                  "",
+                  "pm.test(\"Search results are returned as an array\", function () {",
+                  "    pm.expect(response.data).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Search returns matching products\", function () {",
+                  "    pm.expect(response.data.length).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test(\"Every result contains the search term\", function () {",
+                  "    response.data.forEach(function (product) {",
+                  "        pm.expect(product.name.toLowerCase()).to.include(\"apple\");",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Product prices are numeric\", function () {",
+                  "    response.data.forEach(function (product) {",
+                  "        pm.expect(product.price).to.be.a(\"number\");",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\"))",
+                  "        .to.include(\"application/json\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Single Product",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/Products/1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const response = pm.response.json();",
+                  "",
+                  "pm.test(\"Request returns 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response status is success\", function () {",
+                  "    pm.expect(response.status).to.eql(\"success\");",
+                  "});",
+                  "",
+                  "pm.test(\"Product ID is 1\", function () {",
+                  "    pm.expect(response.data.id).to.eql(1);",
+                  "});",
+                  "",
+                  "pm.test(\"Product name is Apple Juice\", function () {",
+                  "    pm.expect(response.data.name).to.eql(\"Apple Juice (1000ml)\");",
+                  "});",
+                  "",
+                  "pm.test(\"Product price is numeric\", function () {",
+                  "    pm.expect(response.data.price).to.be.a(\"number\");",
+                  "});",
+                  "",
+                  "pm.test(\"Product description is returned\", function () {",
+                  "    pm.expect(response.data.description).to.be.a(\"string\");",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\"))",
+                  "        .to.include(\"application/json\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Invalid Product",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/Products/999999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Invalid product returns 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Error message is Not Found\", function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.message).to.eql(\"Not Found\");",
+                  "});",
+                  "",
+                  "pm.test(\"Errors field is an array\", function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response.errors).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\"))",
+                  "        .to.include(\"application/json\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search Products - Empty Query",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/rest/products/search?q="
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const response = pm.response.json();",
+                  "",
+                  "pm.test(\"Empty search returns 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response status is success\", function () {",
+                  "    pm.expect(response.status).to.eql(\"success\");",
+                  "});",
+                  "",
+                  "pm.test(\"Search data is an array\", function () {",
+                  "    pm.expect(response.data).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains product data\", function () {",
+                  "    pm.expect(response.data.length).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test(\"Products have valid names\", function () {",
+                  "    response.data.forEach(function (product) {",
+                  "        pm.expect(product.name).to.be.a(\"string\");",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Products have numeric prices\", function () {",
+                  "    response.data.forEach(function (product) {",
+                  "        pm.expect(product.price).to.be.a(\"number\");",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\"))",
+                  "        .to.include(\"application/json\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search Products - No Results",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/rest/products/search?q=xyznonexistent123"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const response = pm.response.json();",
+                  "",
+                  "pm.test(\"No-results search returns 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response status is success\", function () {",
+                  "    pm.expect(response.status).to.eql(\"success\");",
+                  "});",
+                  "",
+                  "pm.test(\"Search data is an array\", function () {",
+                  "    pm.expect(response.data).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Search returns no matching products\", function () {",
+                  "    pm.expect(response.data).to.have.lengthOf(0);",
+                  "});",
+                  "",
+                  "pm.test(\"Content-Type is JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\"))",
+                  "        .to.include(\"application/json\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Confirm that the environment has a base URL",
+          "const baseUrl = pm.environment.get(\"baseUrl\");",
+          "",
+          "if (!baseUrl) {",
+          "    throw new Error(\"baseUrl is missing from the active environment\");",
+          "}",
+          "",
+          "// Add a timestamp for request tracking",
+          "pm.variables.set(\"requestTimestamp\", new Date().toISOString());",
+          "",
+          "// Set the expected response format",
+          "pm.request.headers.upsert({",
+          "    key: \"Accept\",",
+          "    value: \"application/json\"",
+          "});"
+        ]
+      }
+    }
+  ]
+}
