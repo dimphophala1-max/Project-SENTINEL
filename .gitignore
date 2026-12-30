@@ -17,3 +17,12 @@ node_modules/
 
 # Debug logs
 npm-debug.log*
+
+# Android Studio
+.idea/
+*.iml
+
+# WebdriverIO mobile test results
+/mobile/allure-results/
+/mobile/allure-report/
+/mobile/logs/
